@@ -1,0 +1,17 @@
+{% extends "gestion_users/base.html" %}
+
+{% block title %}Consultations · HostCare{% endblock %}
+
+{% block content %}
+<section class="list-heading">
+    <div><p class="eyebrow">Suivi médical</p><h1>Consultations</h1><p class="lead">Retrouvez une consultation par patient, médecin ou motif.</p></div>
+    <a class="button" href="{% url 'gestion_consultation:creer_generale' %}">+ Nouvelle consultation</a>
+</section>
+<section class="panel list-panel">
+    <form class="search" method="get"><input type="search" name="q" value="{{ recherche }}" placeholder="Patient, médecin ou motif"><button class="button" type="submit">Rechercher</button></form>
+    {% if consultations %}
+    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Patient</th><th>Médecin</th><th>Motif</th><th>Type</th><th></th></tr></thead>
+    <tbody>{% for consultation in consultations %}<tr><td>{{ consultation.date_consultation|date:"d/m/Y H:i" }}</td><td><strong>{{ consultation.patient }}</strong></td><td>{{ consultation.medecin }}</td><td>{{ consultation.motif_consultation|default:"—" }}</td><td>{% if consultation.medecine_generale %}<span class="tag">Générale</span>{% else %}<span class="tag tag-blue">Ophtalmologie</span>{% endif %}</td><td><a class="link" href="{% url 'gestion_consultation:modifier_consultation' consultation.pk %}">Modifier →</a></td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty"><span>⌕</span><h2>Aucune consultation</h2><p>Créez une consultation ou modifiez votre recherche.</p></div>{% endif %}
+</section>
+{% endblock %}

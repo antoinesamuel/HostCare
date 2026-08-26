@@ -1,0 +1,23 @@
+{% extends "gestion_users/base.html" %}
+
+{% block title %}Accueil · HostCare{% endblock %}
+
+{% block content %}
+<section>
+    <p class="eyebrow">Espace médical</p>
+    <h1>Prendre soin, simplement.</h1>
+    <p class="lead">Centralisez les informations de vos patients, de votre équipe médicale et de leurs consultations depuis un espace clair et rapide.</p>
+</section>
+
+<section class="cards" aria-label="Actions rapides">
+    <a class="card" href="{% url 'gestion_users:creer_patient' %}">
+        <span class="card-icon">🧑‍🦱</span><h2>Nouveau patient</h2><p>Créez une fiche patient avec ses coordonnées.</p><span>Créer une fiche →</span>
+    </a>
+    <a class="card" href="{% url 'gestion_users:creer_medecin' %}">
+        <span class="card-icon">🩺</span><h2>Nouveau médecin</h2><p>Ajoutez un membre de l’équipe médicale.</p><span>Ajouter un médecin →</span>
+    </a>
+    <a class="card" href="{% url 'gestion_consultation:creer_generale' %}">
+        <span class="card-icon">📋</span><h2>Consultation</h2><p>Enregistrez une consultation générale ou spécialisée.</p><span>Créer une consultation →</span>
+    </a>
+</section>
+{% endblock %}

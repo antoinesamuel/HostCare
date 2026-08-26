@@ -1,0 +1,26 @@
+{% extends "gestion_users/base.html" %}
+
+{% block title %}{{ titre }} · HostCare{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <p class="eyebrow">Gestion des utilisateurs</p>
+    <h1>{{ titre }}</h1>
+    <p class="lead">Les champs marqués comme obligatoires doivent être renseignés.</p>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="form-grid">
+            {% for field in form %}
+                <p class="field {% if field.name == 'adresse' %}field-wide{% endif %}">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}<small class="helptext">{{ field.help_text }}</small>{% endif %}
+                    {{ field.errors }}
+                </p>
+            {% endfor %}
+        </div>
+        <div class="actions">{% if retour %}<a class="link" href="{% url retour %}">← Retour à la liste</a>{% else %}<small>Les données sont enregistrées dans HostCare.</small>{% endif %}<button class="button" type="submit">Enregistrer</button></div>
+    </form>
+</section>
+{% endblock %}

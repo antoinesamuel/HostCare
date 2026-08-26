@@ -1,6 +1,8 @@
 
 # Environnement virtuel
 env/
+__pycache__/
+*.py[cod]
 
 # Fichiers de configuration sensibles (Très important avec MySQL)
 .env

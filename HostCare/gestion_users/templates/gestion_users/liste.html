@@ -1,0 +1,17 @@
+{% extends "gestion_users/base.html" %}
+
+{% block title %}{{ titre }} · HostCare{% endblock %}
+
+{% block content %}
+<section class="list-heading">
+    <div><p class="eyebrow">Répertoire</p><h1>{{ titre }}</h1><p class="lead">Recherchez une fiche et mettez ses informations à jour.</p></div>
+    {% if type == "patient" %}<a class="button" href="{% url 'gestion_users:creer_patient' %}">+ Nouveau patient</a>{% else %}<a class="button" href="{% url 'gestion_users:creer_medecin' %}">+ Nouveau médecin</a>{% endif %}
+</section>
+<section class="panel list-panel">
+    <form class="search" method="get"><input type="search" name="q" value="{{ recherche }}" placeholder="Rechercher par nom, téléphone{% if type == 'medecin' %}, spécialité ou e-mail{% endif %}"><button class="button" type="submit">Rechercher</button></form>
+    {% if objets %}
+    <div class="table-wrap"><table><thead><tr><th>Nom</th>{% if type == "patient" %}<th>Date de naissance</th><th>Téléphone</th>{% else %}<th>Spécialité</th><th>E-mail</th>{% endif %}<th></th></tr></thead>
+    <tbody>{% for objet in objets %}<tr><td><strong>{{ objet.prenom }} {{ objet.nom }}</strong></td>{% if type == "patient" %}<td>{{ objet.date_naissance|date:"d/m/Y" }}</td><td>{{ objet.numero_telephone }}</td><td><a class="link" href="{% url 'gestion_users:modifier_patient' objet.pk %}">Modifier →</a></td>{% else %}<td>{{ objet.specialite }}</td><td>{{ objet.email }}</td><td><a class="link" href="{% url 'gestion_users:modifier_medecin' objet.pk %}">Modifier →</a></td>{% endif %}</tr>{% endfor %}</tbody></table></div>
+    {% else %}<div class="empty"><span>⌕</span><h2>Aucun résultat</h2><p>Essayez une autre recherche ou créez une nouvelle fiche.</p></div>{% endif %}
+</section>
+{% endblock %}

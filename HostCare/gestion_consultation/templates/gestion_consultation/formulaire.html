@@ -1,0 +1,26 @@
+{% extends "gestion_users/base.html" %}
+
+{% block title %}{{ titre }} · HostCare{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <p class="eyebrow">Suivi médical</p>
+    <h1>{{ titre }}</h1>
+    <p class="lead">Renseignez les informations médicales de façon structurée.</p>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+        <div class="form-grid">
+            {% for field in form %}
+                <p class="field {% if field.name in 'antecedents motif_consultation diagnostic traitement_en_cours refraction' %}field-wide{% endif %}">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}<small class="helptext">{{ field.help_text }}</small>{% endif %}
+                    {{ field.errors }}
+                </p>
+            {% endfor %}
+        </div>
+        <div class="actions">{% if retour %}<a class="link" href="{% url retour %}">← Retour à la liste</a>{% else %}<small>Vérifiez les données avant l’enregistrement.</small>{% endif %}<button class="button" type="submit">Enregistrer la consultation</button></div>
+    </form>
+</section>
+{% endblock %}
