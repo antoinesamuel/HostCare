@@ -1,23 +1,354 @@
 {% extends "gestion_users/base.html" %}
 
-{% block title %}Accueil · HostCare{% endblock %}
+{% block title %}
+    {% if is_admin %}
+        Direction / Administration · HostCare
+    {% elif medecin_connecte %}
+        {{ domaine_actif.nom }} · {{ medecin_connecte }} · HostCare
+    {% else %}
+        Portail de connexion · HostCare
+    {% endif %}
+{% endblock %}
 
 {% block content %}
-<section>
-    <p class="eyebrow">Espace médical</p>
-    <h1>Prendre soin, simplement.</h1>
-    <p class="lead">Centralisez les informations de vos patients, de votre équipe médicale et de leurs consultations depuis un espace clair et rapide.</p>
-</section>
+<style>
+    /* CARTES D'ACCÈS INTERACTIVES */
+    .portal-cards {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
 
-<section class="cards" aria-label="Actions rapides">
-    <a class="card" href="{% url 'gestion_users:creer_patient' %}">
-        <span class="card-icon">🧑‍🦱</span><h2>Nouveau patient</h2><p>Créez une fiche patient avec ses coordonnées.</p><span>Créer une fiche →</span>
-    </a>
-    <a class="card" href="{% url 'gestion_users:creer_medecin' %}">
-        <span class="card-icon">🩺</span><h2>Nouveau médecin</h2><p>Ajoutez un membre de l’équipe médicale.</p><span>Ajouter un médecin →</span>
-    </a>
-    <a class="card" href="{% url 'gestion_consultation:creer_generale' %}">
-        <span class="card-icon">📋</span><h2>Consultation</h2><p>Enregistrez une consultation générale ou spécialisée.</p><span>Créer une consultation →</span>
-    </a>
-</section>
+    .portal-card {
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-lg);
+        padding: 2.25rem 2rem;
+        text-decoration: none;
+        color: var(--ink);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 270px;
+        box-shadow: var(--shadow-card);
+        transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        position: relative;
+    }
+
+    .portal-card:hover {
+        transform: translateY(-4px);
+        border-color: var(--teal);
+        box-shadow: var(--shadow-hover);
+    }
+
+    .portal-card:focus-visible {
+        outline: 2px solid var(--teal);
+    }
+
+    .portal-icon-wrap {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 1.25rem;
+    }
+
+    .portal-icon-wrap svg {
+        width: 24px;
+        height: 24px;
+        stroke-width: 2;
+    }
+
+    .icon-medecin {
+        background: var(--teal-soft);
+        color: var(--teal);
+        border: 1px solid var(--teal-line);
+    }
+
+    .icon-admin {
+        background: var(--amber-soft);
+        color: var(--amber);
+        border: 1px solid rgba(180, 83, 9, 0.2);
+    }
+
+    .portal-card h2 {
+        font-size: 1.22rem;
+        font-weight: 700;
+        color: var(--ink);
+        margin-bottom: 0.5rem;
+        letter-spacing: -0.01em;
+    }
+
+    .portal-card p {
+        color: var(--muted);
+        font-size: 13.5px;
+        line-height: 1.6;
+    }
+
+    .portal-card-footer {
+        margin-top: 1.75rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 1.25rem;
+        border-top: 1px solid var(--line);
+    }
+
+    .portal-card-action {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--teal);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        transition: gap 0.15s ease, color 0.15s ease;
+    }
+
+    .portal-card:hover .portal-card-action {
+        gap: 0.6rem;
+        color: var(--teal-dark);
+    }
+
+    /* FORMULAIRES D'AUTHENTIFICATION */
+    .auth-box {
+        max-width: 440px;
+        margin: 1.5rem auto 0;
+    }
+
+    .auth-help-links {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 1.25rem;
+        font-size: 12px;
+    }
+
+    @media (max-width: 720px) {
+        .portal-cards { grid-template-columns: 1fr; }
+    }
+</style>
+
+{% if not medecin_connecte and not is_admin %}
+    {# 1. ÉCRAN INITIAL : CHOIX DU RÔLE (PRATICIEN OU DIRECTION) #}
+    <div style="text-align: center; margin-top: 1rem; margin-bottom: 0.5rem;">
+        <h1 style="font-size: 1.75rem; font-weight: 700; letter-spacing: -0.025em; color: var(--ink);">Bienvenue sur HostCare</h1>
+        <p class="page-subtitle" style="max-width: 540px; margin: 0 auto;">
+            Système d'Information Hospitalier centralisé. Sélectionnez votre profil pour ouvrir votre session de travail.
+        </p>
+    </div>
+
+    {% if not mode %}
+        <!-- CARTES DE SÉLECTION DU PROFIL (ICONOGRAPHIE LUCIDE) -->
+        <div class="portal-cards">
+            <!-- CARTE 1 : MÉDECIN -->
+            <a class="portal-card" href="{% url 'gestion_users:accueil' %}?mode=medecin">
+                <div>
+                    <div class="portal-icon-wrap icon-medecin">
+                        <!-- Stéthoscope Lucide SVG -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/>
+                            <path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/>
+                            <circle cx="20" cy="10" r="2"/>
+                        </svg>
+                    </div>
+                    <h2>Espace Praticien / Médecin</h2>
+                    <p>
+                        Accédez aux dossiers des patients, rédigez vos actes et consultations cliniques grâce à votre code d'accès personnel.
+                    </p>
+                </div>
+                <div class="portal-card-footer">
+                    <span style="font-size: 12px; color: var(--dim);">Identification rapide</span>
+                    <span class="portal-card-action">Accéder par Code PIN &rarr;</span>
+                </div>
+            </a>
+
+            <!-- CARTE 2 : DIRECTION / ADMINISTRATION -->
+            <a class="portal-card" href="{% url 'gestion_users:accueil' %}?mode=admin">
+                <div>
+                    <div class="portal-icon-wrap icon-admin">
+                        <!-- Bouclier de Sécurité & Direction Lucide SVG -->
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                    </div>
+                    <h2>Direction / Administration</h2>
+                    <p>
+                        Supervision générale de l'établissement : effectifs médicaux, attribution ou suspension des accès et registre centralisé.
+                    </p>
+                </div>
+                <div class="portal-card-footer">
+                    <span style="font-size: 12px; color: var(--dim);">Accès superviseur</span>
+                    <span class="portal-card-action" style="color: var(--amber);">Accéder &rarr;</span>
+                </div>
+            </a>
+        </div>
+
+    {% elif mode == 'medecin' %}
+        <!-- FORMULAIRE MÉDECIN (CODE PIN) -->
+        <div class="auth-box">
+            <div class="panel">
+                <a href="{% url 'gestion_users:accueil' %}" class="link" style="font-size: 12px; margin-bottom: 1.25rem;">
+                    &larr; Choisir un autre profil
+                </a>
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem;">
+                    <div class="portal-icon-wrap icon-medecin" style="margin-bottom: 0; width: 40px; height: 40px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="width:20px; height:20px;">
+                            <path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/>
+                            <path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/>
+                            <circle cx="20" cy="10" r="2"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 style="font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 0.15rem;">Authentification Praticien</h2>
+                        <p style="font-size: 12px; color: var(--muted);">Saisissez votre code d'accès personnel</p>
+                    </div>
+                </div>
+
+                <form method="post" action="{% url 'gestion_users:connexion_medecin' %}">
+                    {% csrf_token %}
+                    <div style="margin-bottom: 1.25rem;">
+                        <label for="code_acces">Code d'accès praticien</label>
+                        <input type="text" id="code_acces" name="code_acces" placeholder="Ex: MED-1234 ou 1234" required autofocus
+                               style="text-align: center; font-size: 1.3rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;">
+                        <small style="display: block; margin-top: 0.4rem; color: var(--dim); font-size: 11.5px;">
+                            Code unique fourni lors de votre affectation
+                        </small>
+                    </div>
+                    <button class="btn btn-primary" type="submit" style="width: 100%; padding: 0.75rem;">
+                        Ouvrir ma session clinique &rarr;
+                    </button>
+                </form>
+
+                <div class="auth-help-links">
+                    <a href="#support" class="link" style="color: var(--dim);">Code oublié ?</a>
+                    <a href="#support" class="link" style="color: var(--dim);">Besoin d'aide ?</a>
+                </div>
+            </div>
+        </div>
+
+    {% elif mode == 'admin' %}
+        <!-- FORMULAIRE DIRECTION / ADMINISTRATION -->
+        <div class="auth-box">
+            <div class="panel">
+                <a href="{% url 'gestion_users:accueil' %}" class="link" style="font-size: 12px; margin-bottom: 1.25rem;">
+                    &larr; Choisir un autre profil
+                </a>
+                <div style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem;">
+                    <div class="portal-icon-wrap icon-admin" style="margin-bottom: 0; width: 40px; height: 40px;">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" style="width:20px; height:20px;">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 style="font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 0.15rem;">Direction / Administration</h2>
+                        <p style="font-size: 12px; color: var(--muted);">Accès sécurisé chef d'établissement</p>
+                    </div>
+                </div>
+
+                <form method="post" action="{% url 'gestion_users:connexion_admin' %}">
+                    {% csrf_token %}
+                    <div style="margin-bottom: 1rem;">
+                        <label for="username">Identifiant de direction</label>
+                        <input type="text" id="username" name="username" placeholder="Identifiant" required autofocus>
+                    </div>
+                    <div style="margin-bottom: 1.25rem;">
+                        <label for="password">Mot de passe</label>
+                        <input type="password" id="password" name="password" placeholder="••••••••" required>
+                    </div>
+                    <button class="btn btn-primary" type="submit" style="width: 100%; padding: 0.75rem; background: var(--teal);">
+                        Connexion à l'administration &rarr;
+                    </button>
+                </form>
+
+                <div class="auth-help-links">
+                    <a href="#support" class="link" style="color: var(--dim);">Mot de passe oublié ?</a>
+                    <a href="#support" class="link" style="color: var(--dim);">Assistance informatique</a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+{% elif is_admin %}
+    {# 2. TABLEAU DE BORD DE DIRECTION / ADMINISTRATION #}
+    <div>
+        <div style="margin-bottom: 1.75rem;">
+            <h1>Direction / Administration</h1>
+            <p class="page-subtitle">Supervision opérationnelle de l'établissement : effectifs médicaux, sécurité des accès et registre central.</p>
+        </div>
+
+        <!-- STATISTIQUES GLOBALES -->
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-bottom: 1.75rem;">
+            <div class="panel" style="padding: 1.4rem;">
+                <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em;">Corps médical</div>
+                <div style="font-size: 28px; font-weight: 700; color: var(--ink); margin: 0.35rem 0;">{{ total_medecins }}</div>
+                <div><a href="{% url 'gestion_users:liste_medecins' %}" class="link" style="font-size: 12px;">Gérer les accès &rarr;</a></div>
+            </div>
+            <div class="panel" style="padding: 1.4rem;">
+                <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em;">Dossiers patients</div>
+                <div style="font-size: 28px; font-weight: 700; color: var(--teal); margin: 0.35rem 0;">{{ total_patients }}</div>
+                <div><a href="{% url 'gestion_users:liste_patients' %}?tous=1" class="link" style="font-size: 12px;">Répertoire complet &rarr;</a></div>
+            </div>
+            <div class="panel" style="padding: 1.4rem;">
+                <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em;">Actes enregistrés</div>
+                <div style="font-size: 28px; font-weight: 700; color: var(--teal-dark); margin: 0.35rem 0;">{{ total_consultations }}</div>
+                <div><a href="{% url 'gestion_consultation:liste_consultations' %}" class="link" style="font-size: 12px;">Registre des consultations &rarr;</a></div>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem;">
+            <div class="panel">
+                <h3 style="font-size: 14.5px; font-weight: 700; color: var(--ink); margin-bottom: 0.35rem;">Nouveau praticien</h3>
+                <p style="font-size: 12.5px; color: var(--muted); margin-bottom: 1.25rem;">Enregistrer un médecin et générer automatiquement son code d'accès sécurisé.</p>
+                <a href="{% url 'gestion_users:creer_medecin' %}" class="btn btn-primary" style="font-size: 12px; padding: 0.45rem 0.85rem;">+ Enregistrer médecin</a>
+            </div>
+            <div class="panel">
+                <h3 style="font-size: 14.5px; font-weight: 700; color: var(--ink); margin-bottom: 0.35rem;">Équipe & Habilitations</h3>
+                <p style="font-size: 12.5px; color: var(--muted); margin-bottom: 1.25rem;">Consulter les codes d'accès, modifier les fiches ou suspendre un praticien.</p>
+                <a href="{% url 'gestion_users:liste_medecins' %}" class="btn btn-secondary" style="font-size: 12px; padding: 0.45rem 0.85rem;">Gérer les accès</a>
+            </div>
+            <div class="panel">
+                <h3 style="font-size: 14.5px; font-weight: 700; color: var(--ink); margin-bottom: 0.35rem;">Nouvelle admission</h3>
+                <p style="font-size: 12.5px; color: var(--muted); margin-bottom: 1.25rem;">Enregistrer une fiche d'identité patient dans la base centrale.</p>
+                <a href="{% url 'gestion_users:creer_patient' %}" class="btn btn-secondary" style="font-size: 12px; padding: 0.45rem 0.85rem;">+ Fiche patient</a>
+            </div>
+        </div>
+    </div>
+
+{% else %}
+    {# 3. ÉCRAN DU MÉDECIN CONNECTÉ #}
+    <div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.75rem;">
+            <div>
+                <h1>Pôle {{ domaine_actif.nom }}</h1>
+                <p class="page-subtitle">Praticien référent : <strong>Dr. {{ medecin_nom }}</strong>. Les actes médicaux enregistrés porteront votre visa.</p>
+            </div>
+            <div>
+                <a class="btn btn-primary" href="{% url domaine_actif.url_nouvelle %}">
+                    + Nouvelle consultation {{ domaine_actif.nom }}
+                </a>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem;">
+            <div class="panel">
+                <h3 style="font-size: 14.5px; font-weight: 700; color: var(--ink); margin-bottom: 0.35rem;">Consultation</h3>
+                <p style="font-size: 12.5px; color: var(--muted); margin-bottom: 1.25rem;">Rédiger une observation médicale et prescrire le traitement.</p>
+                <a href="{% url domaine_actif.url_nouvelle %}" class="btn btn-primary" style="font-size: 12px; padding: 0.45rem 0.85rem;">Ouvrir formulaire &rarr;</a>
+            </div>
+            <div class="panel">
+                <h3 style="font-size: 14.5px; font-weight: 700; color: var(--ink); margin-bottom: 0.35rem;">File active du service</h3>
+                <p style="font-size: 12.5px; color: var(--muted); margin-bottom: 1.25rem;">Consulter l'historique et les constantes des patients suivis.</p>
+                <a href="{% url 'gestion_users:liste_patients' %}" class="btn btn-secondary" style="font-size: 12px; padding: 0.45rem 0.85rem;">Voir les dossiers</a>
+            </div>
+            <div class="panel">
+                <h3 style="font-size: 14.5px; font-weight: 700; color: var(--ink); margin-bottom: 0.35rem;">Nouveau dossier patient</h3>
+                <p style="font-size: 12.5px; color: var(--muted); margin-bottom: 1.25rem;">Créer une fiche patient et ouvrir immédiatement une consultation.</p>
+                <a href="{% url 'gestion_users:creer_patient' %}" class="btn btn-secondary" style="font-size: 12px; padding: 0.45rem 0.85rem;">+ Créer fiche</a>
+            </div>
+        </div>
+    </div>
+{% endif %}
 {% endblock %}

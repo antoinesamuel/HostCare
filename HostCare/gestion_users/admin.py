@@ -1,9 +1,15 @@
 from django.contrib import admin
+from .models import Medecin, Patient
 
-from .models import Patient
+@admin.register(Medecin)
+class MedecinAdmin(admin.ModelAdmin):
+    list_display = ("code_acces", "nom", "prenom", "specialite", "service", "numero_telephone", "email")
+    search_fields = ("nom", "prenom", "code_acces", "specialite")
+    list_filter = ("service", "specialite")
+    readonly_fields = ("code_acces",)
 
-# Register your models here.
-from .models import Medecin # Importe ton modèle
-from .services import creer_patient
-admin.site.register(Medecin)# Enregistre-lez
-admin.site.register(Patient)
+@admin.register(Patient)
+class PatientAdmin(admin.ModelAdmin):
+    list_display = ("nom", "prenom", "date_naissance", "service_origine", "numero_telephone")
+    search_fields = ("nom", "prenom", "numero_telephone")
+    list_filter = ("service_origine",)

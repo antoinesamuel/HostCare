@@ -1,10 +1,14 @@
 from django.contrib import admin
+from .models import Cardiologie, Consultation, Gynecologie, Medecine_generale, Ophtalmologie, Pediatrie
 
-from .models import Medecine_generale, Ophtalmologie
+@admin.register(Consultation)
+class ConsultationAdmin(admin.ModelAdmin):
+    list_display = ("patient", "medecin", "date_consultation", "motif_consultation")
+    search_fields = ("patient__nom", "patient__prenom", "medecin__nom", "motif_consultation")
+    list_filter = ("date_consultation",)
 
-# Register your models here.
-from .models import Consultation # Importe ton modèle
-
-admin.site.register(Consultation) # Enregistre-le
 admin.site.register(Medecine_generale)
 admin.site.register(Ophtalmologie)
+admin.site.register(Cardiologie)
+admin.site.register(Pediatrie)
+admin.site.register(Gynecologie)

@@ -1,26 +1,68 @@
 {% extends "gestion_users/base.html" %}
 
-{% block title %}{{ titre }} · HostCare{% endblock %}
+{% block title %}{{ titre }} · HostCare HIS{% endblock %}
 
 {% block content %}
-<section class="panel">
-    <p class="eyebrow">Gestion des utilisateurs</p>
-    <h1>{{ titre }}</h1>
-    <p class="lead">Les champs marqués comme obligatoires doivent être renseignés.</p>
-    <form method="post" novalidate>
-        {% csrf_token %}
-        {{ form.non_field_errors }}
-        <div class="form-grid">
-            {% for field in form %}
-                <p class="field {% if field.name == 'adresse' %}field-wide{% endif %}">
-                    {{ field.label_tag }}
-                    {{ field }}
-                    {% if field.help_text %}<small class="helptext">{{ field.help_text }}</small>{% endif %}
-                    {{ field.errors }}
-                </p>
-            {% endfor %}
-        </div>
-        <div class="actions">{% if retour %}<a class="link" href="{% url retour %}">← Retour à la liste</a>{% else %}<small>Les données sont enregistrées dans HostCare.</small>{% endif %}<button class="button" type="submit">Enregistrer</button></div>
-    </form>
-</section>
+<div style="max-width: 820px; margin: 0 auto;">
+    <div style="margin-bottom: 1.5rem;">
+        <h1>{{ titre }}</h1>
+        <p class="page-subtitle">Saisie des informations cliniques et administratives. Les champs doivent être complétés avec rigueur.</p>
+    </div>
+
+    <section class="panel">
+        <form method="post" novalidate>
+            {% csrf_token %}
+            
+            {% if form.non_field_errors %}
+                <div class="notice notice-error" style="margin-bottom: 1.25rem;">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="form-grid">
+                {% for field in form %}
+                    <div style="{% if field.name in 'adresse antecedents motif_consultation diagnostic traitement_en_cours traitement ecg_resultat echographie developpement_psychomoteur' %}grid-column: 1 / -1;{% endif %}">
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }} {% if field.field.required %}<span style="color: var(--status-rose);">*</span>{% endif %}
+                        </label>
+                        {{ field }}
+                        {% if field.help_text %}
+                            <small style="display: block; margin-top: 0.25rem; font-size: 11px; color: var(--slate-500);">
+                                {{ field.help_text }}
+                            </small>
+                        {% endif %}
+                        {% if field.errors %}
+                            <div style="color: var(--status-rose); font-size: 11px; font-weight: 500; margin-top: 0.25rem;">
+                                {{ field.errors }}
+                            </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--border-line);">
+                <div>
+                    {% if retour %}
+                        <a class="btn btn-secondary" href="{% url retour %}">← Annuler / Retour</a>
+                    {% endif %}
+                </div>
+                <div style="display: flex; gap: 0.65rem; align-items: center;">
+                    {% if supprimer_url and objet %}
+                        <a class="btn btn-link" style="color: var(--status-rose); margin-right: 0.5rem;" href="{% url supprimer_url objet.pk %}">
+                            Supprimer
+                        </a>
+                    {% endif %}
+                    {% if not objet and "patient" in request.path %}
+                        <button class="btn btn-secondary" type="submit" name="enregistrer_et_consulter" value="1">
+                            Enregistrer & Ouvrir consultation →
+                        </button>
+                    {% endif %}
+                    <button class="btn btn-primary" type="submit">
+                        Valider l'enregistrement
+                    </button>
+                </div>
+            </div>
+        </form>
+    </section>
+</div>
 {% endblock %}

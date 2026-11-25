@@ -1,17 +1,145 @@
 {% extends "gestion_users/base.html" %}
 
-{% block title %}{{ titre }} · HostCare{% endblock %}
+{% block title %}{{ titre }} · HostCare HIS{% endblock %}
 
 {% block content %}
-<section class="list-heading">
-    <div><p class="eyebrow">Répertoire</p><h1>{{ titre }}</h1><p class="lead">Recherchez une fiche et mettez ses informations à jour.</p></div>
-    {% if type == "patient" %}<a class="button" href="{% url 'gestion_users:creer_patient' %}">+ Nouveau patient</a>{% else %}<a class="button" href="{% url 'gestion_users:creer_medecin' %}">+ Nouveau médecin</a>{% endif %}
-</section>
-<section class="panel list-panel">
-    <form class="search" method="get"><input type="search" name="q" value="{{ recherche }}" placeholder="Rechercher par nom, téléphone{% if type == 'medecin' %}, spécialité ou e-mail{% endif %}"><button class="button" type="submit">Rechercher</button></form>
+<div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25rem;">
+    <div>
+        <h1>{{ titre }}</h1>
+        <p class="page-subtitle" style="margin-bottom: 0;">
+            {% if type == "patient" %}
+                {% if user.is_authenticated and user.is_staff or vue_globale %}
+                    Répertoire centralisé des dossiers médicaux de l'ensemble de l'établissement.
+                {% else %}
+                    File active des patients du pôle {{ domaine_actif.nom }}.
+                {% endif %}
+            {% elif type == "medecin" %}
+                Effectif médical : gestion des habilitations, pôles d'affectation et codes d'accès.
+            {% else %}
+                Registre et recherche de dossiers.
+            {% endif %}
+        </p>
+    </div>
+    <div>
+        {% if type == "patient" %}
+            <a class="btn btn-primary" href="{% url 'gestion_users:creer_patient' %}">+ Nouveau dossier patient</a>
+        {% else %}
+            <a class="btn btn-primary" href="{% url 'gestion_users:creer_medecin' %}">+ Enregistrer un praticien</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if type == "patient" and domaine_actif and not user.is_staff %}
+<div style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+    <a class="btn btn-sm {% if not vue_globale %}btn-primary{% else %}btn-secondary{% endif %}" href="{% url 'gestion_users:liste_patients' %}">
+        Patients de mon service ({{ domaine_actif.nom }})
+    </a>
+    <a class="btn btn-sm {% if vue_globale %}btn-primary{% else %}btn-secondary{% endif %}" href="{% url 'gestion_users:liste_patients' %}?tous=1">
+        Tous les patients de l'établissement
+    </a>
+</div>
+{% endif %}
+
+<div class="panel" style="padding: 1rem; margin-bottom: 1.25rem;">
+    <form method="get" style="display: flex; gap: 0.65rem;">
+        {% if vue_globale %}<input type="hidden" name="tous" value="1">{% endif %}
+        <input type="search" name="q" value="{{ recherche }}" placeholder="Rechercher par nom, prénom, téléphone{% if type == 'medecin' %}, spécialité ou code PIN{% endif %}..." style="max-width: 480px;">
+        <button class="btn btn-secondary" type="submit">Rechercher</button>
+        {% if recherche %}
+            <a href="{% url request.resolver_match.view_name %}" class="btn btn-secondary" style="color: var(--slate-500);">Réinitialiser</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="table-container">
     {% if objets %}
-    <div class="table-wrap"><table><thead><tr><th>Nom</th>{% if type == "patient" %}<th>Date de naissance</th><th>Téléphone</th>{% else %}<th>Spécialité</th><th>E-mail</th>{% endif %}<th></th></tr></thead>
-    <tbody>{% for objet in objets %}<tr><td><strong>{{ objet.prenom }} {{ objet.nom }}</strong></td>{% if type == "patient" %}<td>{{ objet.date_naissance|date:"d/m/Y" }}</td><td>{{ objet.numero_telephone }}</td><td><a class="link" href="{% url 'gestion_users:modifier_patient' objet.pk %}">Modifier →</a></td>{% else %}<td>{{ objet.specialite }}</td><td>{{ objet.email }}</td><td><a class="link" href="{% url 'gestion_users:modifier_medecin' objet.pk %}">Modifier →</a></td>{% endif %}</tr>{% endfor %}</tbody></table></div>
-    {% else %}<div class="empty"><span>⌕</span><h2>Aucun résultat</h2><p>Essayez une autre recherche ou créez une nouvelle fiche.</p></div>{% endif %}
-</section>
+    <table>
+        <thead>
+            <tr>
+                {% if type == "patient" %}
+                    <th>Identifiant / Nom du Patient</th>
+                    <th>Date de Naissance</th>
+                    <th>Téléphone</th>
+                    <th>Pôle d'origine</th>
+                    <th style="text-align: right;">Actions</th>
+                {% else %}
+                    <th>Code d'accès</th>
+                    <th>Praticien</th>
+                    <th>Statut</th>
+                    <th>Pôle Hospitalier</th>
+                    <th>Coordonnées</th>
+                    <th style="text-align: right;">Gestion</th>
+                {% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for objet in objets %}
+            <tr>
+                {% if type == "patient" %}
+                    <td>
+                        <strong style="color: var(--ink-900);">{{ objet.nom|upper }}</strong> {{ objet.prenom }}
+                    </td>
+                    <td>{{ objet.date_naissance|date:"d/m/Y" }}</td>
+                    <td>{{ objet.numero_telephone }}</td>
+                    <td>
+                        <span class="status-badge badge-slate">{{ objet.service_origine|default:"Général" }}</span>
+                    </td>
+                    <td style="text-align: right;">
+                        <div style="display: inline-flex; gap: 0.5rem; align-items: center;">
+                            {% if domaine_actif and domaine_actif.url_nouvelle %}
+                                <a class="btn btn-primary btn-sm" href="{% url domaine_actif.url_nouvelle %}?patient={{ objet.pk }}">
+                                    + Consulter
+                                </a>
+                            {% else %}
+                                <a class="btn btn-primary btn-sm" href="{% url 'gestion_consultation:creer_generale' %}?patient={{ objet.pk }}">
+                                    + Consulter
+                                </a>
+                            {% endif %}
+                            <a class="btn btn-secondary btn-sm" href="{% url 'gestion_users:modifier_patient' objet.pk %}">Modifier</a>
+                            <a class="btn btn-link btn-sm" style="color: var(--status-rose);" href="{% url 'gestion_users:supprimer_patient' objet.pk %}">Supprimer</a>
+                        </div>
+                    </td>
+                {% else %}
+                    <td><span class="status-badge badge-slate" style="font-weight:700;">{{ objet.code_acces }}</span></td>
+                    <td><strong>Dr. {{ objet.prenom }} {{ objet.nom }}</strong></td>
+                    <td>
+                        {% if objet.est_actif %}
+                            <span class="status-badge badge-emerald">Actif</span>
+                        {% else %}
+                            <span class="status-badge badge-rose">Suspendu</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ objet.get_service_display|default:objet.service }} ({{ objet.specialite }})</td>
+                    <td>{{ objet.numero_telephone }} · <span style="color: var(--slate-500);">{{ objet.email }}</span></td>
+                    <td style="text-align: right;">
+                        <div style="display: inline-flex; gap: 0.5rem; align-items: center;">
+                            <a class="btn btn-secondary btn-sm" href="{% url 'gestion_users:modifier_medecin' objet.pk %}">Modifier</a>
+                            <form method="post" action="{% url 'gestion_users:toggle_actif_medecin' objet.pk %}" style="display: inline; margin: 0;">
+                                {% csrf_token %}
+                                {% if objet.est_actif %}
+                                    <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--status-amber);">
+                                        Suspendre
+                                    </button>
+                                {% else %}
+                                    <button type="submit" class="btn btn-secondary btn-sm" style="color: var(--status-emerald);">
+                                        Réactiver
+                                    </button>
+                                {% endif %}
+                            </form>
+                            <a class="btn btn-link btn-sm" style="color: var(--status-rose);" href="{% url 'gestion_users:supprimer_medecin' objet.pk %}">Supprimer</a>
+                        </div>
+                    </td>
+                {% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div style="padding: 3rem 1rem; text-align: center; color: var(--slate-500);">
+        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⌕</div>
+        <p style="font-weight: 600; color: var(--ink-900); margin-bottom: 0.25rem;">Aucun enregistrement trouvé</p>
+        <p style="font-size: 12px;">Modifiez les termes de recherche ou créez un nouvel enregistrement.</p>
+    </div>
+    {% endif %}
+</div>
 {% endblock %}

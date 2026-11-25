@@ -1,17 +1,80 @@
 {% extends "gestion_users/base.html" %}
 
-{% block title %}Consultations · HostCare{% endblock %}
+{% block title %}Registre des Consultations · HostCare HIS{% endblock %}
 
 {% block content %}
-<section class="list-heading">
-    <div><p class="eyebrow">Suivi médical</p><h1>Consultations</h1><p class="lead">Retrouvez une consultation par patient, médecin ou motif.</p></div>
-    <a class="button" href="{% url 'gestion_consultation:creer_generale' %}">+ Nouvelle consultation</a>
-</section>
-<section class="panel list-panel">
-    <form class="search" method="get"><input type="search" name="q" value="{{ recherche }}" placeholder="Patient, médecin ou motif"><button class="button" type="submit">Rechercher</button></form>
+<div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1.25rem;">
+    <div>
+        <h1>Consultations & Actes Médicaux</h1>
+        <p class="page-subtitle" style="margin-bottom: 0;">
+            Historique clinique des prises en charge {% if domaine_actif %}pour le pôle {{ domaine_actif.nom }}{% endif %}.
+        </p>
+    </div>
+    <div>
+        <a class="btn btn-primary" href="{% url url_nouvelle %}">+ Nouvelle consultation</a>
+    </div>
+</div>
+
+<div class="panel" style="padding: 1rem; margin-bottom: 1.25rem;">
+    <form method="get" style="display: flex; gap: 0.65rem;">
+        <input type="search" name="q" value="{{ recherche }}" placeholder="Rechercher par patient, médecin ou motif de consultation..." style="max-width: 480px;">
+        <button class="btn btn-secondary" type="submit">Filtrer</button>
+        {% if recherche %}
+            <a href="{% url 'gestion_consultation:liste_consultations' %}" class="btn btn-secondary" style="color: var(--slate-500);">Réinitialiser</a>
+        {% endif %}
+    </form>
+</div>
+
+<div class="table-container">
     {% if consultations %}
-    <div class="table-wrap"><table><thead><tr><th>Date</th><th>Patient</th><th>Médecin</th><th>Motif</th><th>Type</th><th></th></tr></thead>
-    <tbody>{% for consultation in consultations %}<tr><td>{{ consultation.date_consultation|date:"d/m/Y H:i" }}</td><td><strong>{{ consultation.patient }}</strong></td><td>{{ consultation.medecin }}</td><td>{{ consultation.motif_consultation|default:"—" }}</td><td>{% if consultation.medecine_generale %}<span class="tag">Générale</span>{% else %}<span class="tag tag-blue">Ophtalmologie</span>{% endif %}</td><td><a class="link" href="{% url 'gestion_consultation:modifier_consultation' consultation.pk %}">Modifier →</a></td></tr>{% endfor %}</tbody></table></div>
-    {% else %}<div class="empty"><span>⌕</span><h2>Aucune consultation</h2><p>Créez une consultation ou modifiez votre recherche.</p></div>{% endif %}
-</section>
+    <table>
+        <thead>
+            <tr>
+                <th>Date & Heure</th>
+                <th>Dossier Patient</th>
+                <th>Praticien Référent</th>
+                <th>Motif Principal</th>
+                <th>Discipline</th>
+                <th style="text-align: right;">Détail</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for consultation in consultations %}
+            <tr>
+                <td style="font-weight: 500;">{{ consultation.date_consultation|date:"d/m/Y H:i" }}</td>
+                <td><strong style="color: var(--ink-900);">{{ consultation.patient }}</strong></td>
+                <td>Dr. {{ consultation.medecin }}</td>
+                <td>{{ consultation.motif_consultation|default:"—" }}</td>
+                <td>
+                    {% if consultation.medecine_generale %}
+                        <span class="status-badge badge-blue">Générale</span>
+                    {% elif consultation.ophtalmologie %}
+                        <span class="status-badge badge-slate">Ophtalmologie</span>
+                    {% elif consultation.cardiologie %}
+                        <span class="status-badge badge-rose">Cardiologie</span>
+                    {% elif consultation.pediatrie %}
+                        <span class="status-badge badge-emerald">Pédiatrie</span>
+                    {% elif consultation.gynecologie %}
+                        <span class="status-badge badge-slate">Gynécologie</span>
+                    {% else %}
+                        <span class="status-badge badge-slate">Consultation</span>
+                    {% endif %}
+                </td>
+                <td style="text-align: right;">
+                    <a class="btn btn-secondary btn-sm" href="{% url 'gestion_consultation:modifier_consultation' consultation.pk %}">
+                        Consulter / Éditer →
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div style="padding: 3rem 1rem; text-align: center; color: var(--slate-500);">
+        <div style="font-size: 1.5rem; margin-bottom: 0.5rem;">⌕</div>
+        <p style="font-weight: 600; color: var(--ink-900); margin-bottom: 0.25rem;">Aucune consultation enregistrée</p>
+        <p style="font-size: 12px;">Aucun acte médical ne correspond aux critères sélectionnés.</p>
+    </div>
+    {% endif %}
+</div>
 {% endblock %}

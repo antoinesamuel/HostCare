@@ -1,0 +1,38 @@
+{% extends "gestion_users/base.html" %}
+
+{% block title %}{{ titre }} · HostCare{% endblock %}
+
+{% block content %}
+<div style="max-width: 580px; margin: 2rem auto 0;">
+    <section class="panel">
+        <p class="eyebrow" style="color: var(--danger);">Confirmation requise</p>
+        <h1 style="font-size: 1.35rem; margin-bottom: 0.75rem;">{{ titre }}</h1>
+        <p class="lead">
+            Êtes-vous sûr de vouloir supprimer définitivement le dossier de <strong>{{ objet }}</strong> ?
+        </p>
+
+        <div class="notice notice-error" style="margin-bottom: 1.75rem;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span>Cette action est irréversible et supprimera également les données et consultations associées.</span>
+        </div>
+
+        <form method="post">
+            {% csrf_token %}
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                {% if retour %}
+                    <a class="btn btn-secondary" href="{% url retour %}">← Annuler</a>
+                {% else %}
+                    <span></span>
+                {% endif %}
+                <button class="btn btn-primary" type="submit" style="background: var(--danger); border-color: var(--danger);">
+                    Confirmer la suppression
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}
